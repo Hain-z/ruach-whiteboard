@@ -3,11 +3,12 @@ import type {FormEvent} from "react";
 import {db,errorText} from "../data";
 import {PasswordInput} from "./PasswordInput";
 
-export function Login({initialEmail,onLogin}:{initialEmail:string;onLogin:(uid:string)=>void}){
+export function Login({initialEmail}:{initialEmail:string}){
  const [email,setEmail]=useState(initialEmail),[password,setPassword]=useState(""),[msg,setMsg]=useState(""),[busy,setBusy]=useState(false);
  async function submit(e:FormEvent){
   e.preventDefault();if(busy)return;setBusy(true);setMsg("");
-  try{onLogin(await db.signIn(email,password));}
+  // On success the session listener replaces this screen.
+  try{await db.signIn(email,password);}
   catch(e){setMsg(errorText(e));setPassword("");setBusy(false);}
  }
  return <form onSubmit={submit}>
