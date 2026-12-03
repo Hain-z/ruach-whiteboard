@@ -18,7 +18,7 @@ export function Workspace({account,logout}:{account:Account;logout:()=>void}){
  return <div className="shell">
   <header><div className="brand">RUACH <small>WHITEBOARD</small></div><div>{account.name} <button onClick={logout}>로그아웃</button></div></header>
   <aside>
-   <h2>내 계정</h2><code className="wrap">{account.login_id}</code>
+   <h2>내 계정</h2><code className="wrap">{account.email}</code>
    {account.is_admin&&<button onClick={()=>{if(allowLeave())setReview(!review);}}>{review?"보드로 돌아가기":"회원 승인 관리"}</button>}
    <h2>워크스페이스</h2>
    {spaces.map(s=><button key={s.id} className={"nav "+(sid===s.id?"selected":"")} onClick={()=>{if(allowLeave()){setSid(s.id);setBid("");setReview(false);}}}>{s.name}{s.owner_id===uid?" · 소유자":""}</button>)}

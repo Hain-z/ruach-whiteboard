@@ -1,10 +1,12 @@
 // Browser-local data layer. Replaces the former Supabase database, auth and RLS.
 // Permission checks below mirror the SQL policies in supabase/migrations.
 // This is a prototype store: anyone with access to the browser can edit the data.
-import { newLoginId, validateLoginId, validateSignup, hashPassword, newSalt } from "../shared/identity.mjs";
+import { normalizeEmail, validateSignup, hashPassword, newSalt } from "../shared/identity.mjs";
 import { nextVersion, visibleEdges } from "./logic.mjs";
 
-export const STORAGE_KEY = "ruach-whiteboard:v1";
+// v2: accounts are identified by email. Data saved under v1 is left untouched.
+export const STORAGE_KEY = "ruach-whiteboard:v2";
+const TERMS_VERSION = "local-draft-1";
 const STATUSES = ["pending", "approved", "rejected", "suspended"];
 const ROLES = ["editor", "viewer"];
 const KINDS = ["idea", "problem", "solution", "action", "metric"];
@@ -79,22 +81,26 @@ export function createStore(storage) {
       const salt = newSalt();
       const hash = await hashPassword(body.password, salt);
       return write(s => {
-        const first = s.accounts.length === 0;
+        // Checked inside the write so a concurrent signup cannot reuse the address.
+        if (s.accounts.some(a => a.email === body.email)) fail("이미 가입된 이메일입니다.");
+        const first = s.accounts.length === 0, at = now();
         const account = {
-          user_id: id(), login_id: newLoginId(), name: body.name, birth_date: body.birth_date,
-          phone_last4: body.phone_last4, is_admin: first, approval_status: first ? "approved" : "pending",
-          created_at: now(), password_salt: salt, password_hash: hash,
+          user_id: id(), email: body.email, name: body.name, birth_date: body.birth_date, phone: body.phone,
+          is_admin: first, approval_status: first ? "approved" : "pending", created_at: at,
+          terms_version: TERMS_VERSION, consent_at: at, agree_marketing: body.agree_marketing,
+          password_salt: salt, password_hash: hash,
         };
         s.accounts.push(account);
-        return { login_id: account.login_id, is_admin: first };
+        return { email: account.email, is_admin: first };
       });
     },
-    async signIn(loginId, password) {
-      const login = validateLoginId(String(loginId).trim().toLowerCase());
-      const account = read().accounts.find(a => a.login_id === login);
-      if (!account || await hashPassword(password, account.password_salt) !== account.password_hash) fail("로그인 ID 또는 비밀번호가 올바르지 않습니다.");
+    async signIn(email, password) {
+      const address = normalizeEmail(email);
+      const account = read().accounts.find(a => a.email === address);
+      if (!account || await hashPassword(password, account.password_salt) !== account.password_hash) fail("이메일 또는 비밀번호가 올바르지 않습니다.");
       return account.user_id;
     },
+    isEmailTaken(email) { const address = normalizeEmail(email); return read().accounts.some(a => a.email === address); },
     hasAccounts() { return read().accounts.length > 0; },
     getAccount(uid) {
       const a = read().accounts.find(x => x.user_id === uid);
@@ -151,7 +157,7 @@ export function createStore(storage) {
       const nameOf = userId => s.accounts.find(a => a.user_id === userId)?.name ?? "알 수 없음";
       return {
         members: s.members.filter(m => m.board_id === boardId).map(m => ({ user_id: m.user_id, role: m.role, name: nameOf(m.user_id) })),
-        candidates: s.accounts.filter(a => a.approval_status === "approved" && a.user_id !== uid).map(a => ({ user_id: a.user_id, name: a.name, login_id: a.login_id })),
+        candidates: s.accounts.filter(a => a.approval_status === "approved" && a.user_id !== uid).map(a => ({ user_id: a.user_id, name: a.name, email: a.email })),
       };
     },
     assignMember(uid, boardId, targetId, role) {

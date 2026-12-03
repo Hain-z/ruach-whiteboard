@@ -13,7 +13,7 @@ Ruach Internal Collaboration and Brainstorming Workspace
 
 ## 사용 순서
 
-1. 처음 가입한 계정은 자동으로 승인된 관리자가 됩니다. 발급된 `rw-` ID를 보관하세요.
+1. 이메일로 가입합니다. 처음 가입한 계정은 자동으로 승인된 관리자가 됩니다. 인증 메일은 보내지 않으며, 약관 문구는 초안입니다.
 2. 로그인 후 작업공간과 보드를 만듭니다.
 3. 다른 회원을 시험하려면 새 탭에서 가입하고, 관리자 탭의 "회원 승인 관리"에서 승인한 뒤 보드의 "참여자 관리"에서 역할을 배정합니다. 로그인 상태는 탭마다 따로 유지됩니다.
 
@@ -32,5 +32,5 @@ Ruach Internal Collaboration and Brainstorming Workspace
 - `src/store.mjs`: 데이터 저장과 권한 규칙 (서버를 붙일 때 교체할 부분)
 - `src/data.ts`: 타입, 세션, 탭 간 동기화
 - `src/components/`: 화면
-- `shared/identity.mjs`: 로그인 ID, 입력 검증, 비밀번호 해시
+- `shared/identity.mjs`: 가입 입력 검증, 비밀번호 해시
 - `supabase/migrations/`, `docs/`: 이전 Supabase 구성의 참고 자료 (현재 실행에는 쓰지 않음)

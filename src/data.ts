@@ -3,7 +3,8 @@ import {createStore,STORAGE_KEY} from "./store.mjs";
 
 export type Status="pending"|"approved"|"rejected"|"suspended";
 export type Role="editor"|"viewer";
-export type Account={user_id:string;login_id:string;name:string;birth_date:string;phone_last4:string;is_admin:boolean;approval_status:Status;created_at:string};
+export type Account={user_id:string;email:string;name:string;birth_date:string;phone:string;agree_marketing:boolean;is_admin:boolean;approval_status:Status;created_at:string};
+export type SignupInput={email:string;password:string;password_confirm:string;name:string;birth_date:string;phone:string;agree_terms:boolean;agree_privacy:boolean;agree_marketing:boolean};
 export type Space={id:string;owner_id:string;name:string};
 export type Board={id:string;workspace_id:string;title:string};
 export type Note={id:string;board_id:string;content:string;kind:string;color:string;position_x:number;position_y:number;width:number;height:number;version:number;deleted_at:string|null};
@@ -11,11 +12,12 @@ export type Edge={id:string;source_note_id:string;target_note_id:string};
 export type Patch=Pick<Note,"content"|"kind"|"color"|"position_x"|"position_y">;
 export type SaveResult={status:"saved"|"conflict";row:Note};
 export type BoardData={owner:boolean;editable:boolean;notes:Note[];edges:Edge[]};
-export type MemberData={members:{user_id:string;role:Role;name:string}[];candidates:{user_id:string;name:string;login_id:string}[]};
+export type MemberData={members:{user_id:string;role:Role;name:string}[];candidates:{user_id:string;name:string;email:string}[]};
 
 interface Store{
- signup(input:unknown):Promise<{login_id:string;is_admin:boolean}>;
- signIn(loginId:string,password:string):Promise<string>;
+ signup(input:SignupInput):Promise<{email:string;is_admin:boolean}>;
+ signIn(email:string,password:string):Promise<string>;
+ isEmailTaken(email:string):boolean;
  hasAccounts():boolean;
  getAccount(uid:string):Account|null;
  listAccounts(uid:string):Account[];

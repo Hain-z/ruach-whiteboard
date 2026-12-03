@@ -14,7 +14,7 @@ export function Members({boardId,uid}:{boardId:string;uid:string}){
  return <section className="members">
   <h3>보드 참여자</h3>
   <form onSubmit={assign}>
-   <select required aria-label="회원" value={target} onChange={e=>setTarget(e.target.value)}><option value="">승인된 회원 선택</option>{data.candidates.map(c=><option key={c.user_id} value={c.user_id}>{c.name} ({c.login_id.slice(0,9)}…)</option>)}</select>
+   <select required aria-label="회원" value={target} onChange={e=>setTarget(e.target.value)}><option value="">승인된 회원 선택</option>{data.candidates.map(c=><option key={c.user_id} value={c.user_id}>{c.name} ({c.email})</option>)}</select>
    <select aria-label="역할" value={role} onChange={e=>setRole(e.target.value as Role)}><option value="editor">편집자</option><option value="viewer">열람자</option></select>
    <button>배정</button>
   </form>

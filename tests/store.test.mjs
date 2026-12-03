@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import {createStore,STORAGE_KEY} from "../src/store.mjs";
 
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
-const person=name=>({name,birth_date:"1995-03-15",phone_last4:"0123",password:"ExamplePass123!",password_confirm:"ExamplePass123!",consent:true});
+const person=(name,email=name+"@example.com")=>({email,name,birth_date:"1995-03-15",phone:"010-0000-0000",password:"ExamplePass123!",password_confirm:"ExamplePass123!",agree_terms:true,agree_privacy:true,agree_marketing:false});
 
 async function setup(){
  const storage=memory(),db=createStore(storage);
  const a=await db.signup(person("관리자")),m=await db.signup(person("회원"));
- const admin=await db.signIn(a.login_id,"ExamplePass123!"),member=await db.signIn(m.login_id,"ExamplePass123!");
+ const admin=await db.signIn(a.email,"ExamplePass123!"),member=await db.signIn(m.email,"ExamplePass123!");
  const space=db.createSpace(admin,"팀"),board=db.createBoard(admin,space.id,"보드");
  return {db,storage,admin,member,board};
 }
@@ -23,9 +23,14 @@ test("first account is admin, later accounts wait for approval",async()=>{
 });
 test("passwords are checked and never stored or returned in plain text",async()=>{
  const {db,storage,admin}=await setup();
- await assert.rejects(db.signIn(db.getAccount(admin).login_id,"wrong-password"));
+ await assert.rejects(db.signIn(db.getAccount(admin).email,"wrong-password"));
  assert.equal(storage.getItem(STORAGE_KEY).includes("ExamplePass123!"),false);
  assert.equal("password_hash" in db.getAccount(admin),false);
+});
+test("an email can be registered once, regardless of case",async()=>{
+ const {db}=await setup();
+ assert.equal(db.isEmailTaken(" 회원@EXAMPLE.com "),true);
+ await assert.rejects(db.signup(person("다른사람","회원@Example.com")),/이미 가입된/);
 });
 test("approval alone does not grant board access",async()=>{
  const c=await setup();
