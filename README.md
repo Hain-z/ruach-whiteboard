@@ -4,6 +4,12 @@ Ruach Internal Collaboration and Brainstorming Workspace
 
 현재 버전은 **서버와 Supabase 없이 브라우저만으로 동작하는 로컬 미리보기**입니다.
 
+## 웹에서 보기
+
+https://hain-z.github.io/ruach-whiteboard/
+
+`main`에 병합하면 GitHub Actions(`.github/workflows/pages.yml`)가 테스트와 빌드 후 자동으로 게시합니다. 누구나 접속할 수 있는 시험용 사이트이므로 실제 개인정보를 입력하지 마세요.
+
 ## 실행 (Windows PowerShell)
 
     npm install
