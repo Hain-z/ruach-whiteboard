@@ -1,0 +1,10 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {validateSignup,authAddress} from "../shared/identity.mjs";
+const b={name:" 테스트 ",birth_date:"1995-03-15",phone_last4:"0123",password:"ExamplePass123!",password_confirm:"ExamplePass123!",consent:true};
+test("preserves leading zero",()=>assert.equal(validateSignup(b).phone_last4,"0123"));
+test("normalizes name",()=>assert.equal(validateSignup(b).name,"테스트"));
+test("rejects invalid dates",()=>assert.throws(()=>validateSignup({...b,birth_date:"2024-02-30"})));
+test("rejects full phone",()=>assert.throws(()=>validateSignup({...b,phone_last4:"01012345678"})));
+test("rejects mismatched password",()=>assert.throws(()=>validateSignup({...b,password_confirm:"other"})));
+test("requires consent",()=>assert.throws(()=>validateSignup({...b,consent:false})));
+test("valid login ID maps without PII",()=>assert.equal(authAddress("rw-0123456789abcdef0123"),"rw-0123456789abcdef0123@accounts.ruach.invalid"));
+test("rejects arbitrary email",()=>assert.throws(()=>authAddress("a@example.com")));
