@@ -1,4 +1,6 @@
 # Ruach Whiteboard Phase 03 — 로컬 실행 및 검증
+> 이전 Supabase 구성의 기록입니다. 현재 실행 방법은 README.md를 보세요.
+
 대상 프로젝트 xrilonxrcsxnrfvmhfdx 전용. Youth Beta 변경 없음. 외부 배포 없음.
 ## Windows PowerShell
 cd C:\Ruach\ruach-whiteboard
