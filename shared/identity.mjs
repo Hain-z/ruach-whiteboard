@@ -1,13 +1,4 @@
-// Signup validation and password hashing (Web Crypto, browser and Node).
-const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-
-export const newSalt = () => hex(globalThis.crypto.getRandomValues(new Uint8Array(16)));
-
-export async function hashPassword(password, salt) {
-  const key = await globalThis.crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await globalThis.crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 100000 }, key, 256);
-  return hex(new Uint8Array(bits));
-}
+// Signup input validation (browser and Node). Passwords are handled by Supabase Auth.
 
 const text = value => (typeof value === "string" ? value : "");
 export const normalizeEmail = value => text(value).trim().toLowerCase();

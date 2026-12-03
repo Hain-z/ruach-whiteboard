@@ -2,7 +2,7 @@ import {useState} from "react";
 import type {FormEvent,ReactNode} from "react";
 import {db,errorText} from "../data";
 import type {SignupInput} from "../data";
-import {emailError,formatPhone,passwordRules,signupErrors} from "../../shared/identity.mjs";
+import {formatPhone,passwordRules,signupErrors} from "../../shared/identity.mjs";
 import {PasswordInput} from "./PasswordInput";
 
 type Field=keyof SignupInput;
@@ -11,26 +11,19 @@ const empty:SignupInput={email:"",password:"",password_confirm:"",name:"",birth_
 // 초안 문구입니다. 실제 모집 전에 운영자 정보와 보유 기간을 확정하고 검토를 받아야 합니다.
 const agreements:{key:"agree_terms"|"agree_privacy"|"agree_marketing";label:string;required:boolean;body:string}[]=[
  {key:"agree_terms",label:"이용약관 동의",required:true,body:"Ruach Whiteboard는 내부 협업을 위한 공간입니다. 타인의 계정을 사용하거나 권리를 침해하는 내용을 올리면 이용이 제한될 수 있습니다. 가입 후 관리자 승인을 받아야 보드를 사용할 수 있습니다."},
- {key:"agree_privacy",label:"개인정보 수집·이용 동의",required:true,body:"수집 항목: 이메일, 이름, 생년월일, 휴대전화 번호. 목적: 로그인, 가입 심사, 회원 구분. 보관: 현재 미리보기에서는 이 브라우저에만 저장되며 사이트 데이터를 지우면 삭제됩니다. 동의를 거부할 수 있으나 가입이 제한됩니다."},
- {key:"agree_marketing",label:"알림 수신 동의",required:false,body:"새 기능과 일정 안내를 이메일 또는 문자로 받습니다. 동의하지 않아도 가입할 수 있습니다. 현재 미리보기에서는 발송하지 않습니다."},
+ {key:"agree_privacy",label:"개인정보 수집·이용 동의",required:true,body:"수집 항목: 이메일, 이름, 생년월일, 휴대전화 번호. 목적: 로그인, 가입 심사, 회원 구분. 보관: 클라우드 데이터베이스 서비스(Supabase)에 저장하며 삭제를 요청하거나 서비스를 종료하면 삭제합니다. 관리자는 가입 심사를 위해 이 정보를 열람합니다. 동의를 거부할 수 있으나 가입이 제한됩니다."},
+ {key:"agree_marketing",label:"알림 수신 동의",required:false,body:"새 기능과 일정 안내를 이메일 또는 문자로 받습니다. 동의하지 않아도 가입할 수 있습니다. 현재는 발송하지 않습니다."},
 ];
 
-export function Signup({onDone}:{onDone:(email:string,message:string)=>void}){
- const [form,setForm]=useState(empty),[touched,setTouched]=useState<Partial<Record<Field,boolean>>>({}),[submitted,setSubmitted]=useState(false),[checked,setChecked]=useState<{email:string;taken:boolean}|null>(null),[msg,setMsg]=useState(""),[busy,setBusy]=useState(false);
+export function Signup({onConfirmEmail}:{onConfirmEmail:(email:string)=>void}){
+ const [form,setForm]=useState(empty),[touched,setTouched]=useState<Partial<Record<Field,boolean>>>({}),[submitted,setSubmitted]=useState(false),[msg,setMsg]=useState(""),[busy,setBusy]=useState(false);
  const errors=signupErrors(form) as Partial<Record<Field,string>>;
- const duplicate=checked?.email===form.email&&checked.taken;
- if(duplicate)errors.email="이미 가입된 이메일입니다.";
  const shown=(key:Field)=>(submitted||touched[key])?errors[key]??"":"";
  const set=<K extends Field>(key:K,value:SignupInput[K])=>{setForm(f=>({...f,[key]:value}));setMsg("");};
  const touch=(key:Field)=>setTouched(t=>({...t,[key]:true}));
  const props=(key:Field)=>({id:"signup-"+key,onBlur:()=>touch(key),"aria-invalid":!!shown(key),"aria-describedby":"signup-"+key+"-error"});
  const all=agreements.every(a=>form[a.key]);
 
- function checkEmail(){
-  touch("email");
-  if(emailError(form.email))return;
-  try{setChecked({email:form.email,taken:db.isEmailTaken(form.email)});}catch(e){setMsg(errorText(e));}
- }
  async function submit(e:FormEvent){
   e.preventDefault();if(busy)return;setSubmitted(true);setMsg("");
   const first=Object.keys(errors)[0];
@@ -38,7 +31,8 @@ export function Signup({onDone}:{onDone:(email:string,message:string)=>void}){
   setBusy(true);
   try{
    const result=await db.signup(form);
-   onDone(result.email,result.is_admin?"첫 계정이라 관리자로 승인되었습니다. 로그인하세요.":"가입 신청이 완료되었습니다. 관리자 승인 후 보드를 사용할 수 있습니다.");
+   // When no confirmation is needed the session listener replaces this screen.
+   if(!result.signedIn)onConfirmEmail(result.email);
   }catch(e){setMsg(errorText(e));setBusy(false);}
  }
  // Called as a function, not rendered as a component, so inputs keep focus between renders.
@@ -53,9 +47,7 @@ export function Signup({onDone}:{onDone:(email:string,message:string)=>void}){
  return <form noValidate onSubmit={submit}>
   <p className="hint"><em>*</em> 필수 입력</p>
   <fieldset><legend>계정 정보</legend>
-   {field("email","이메일 (로그인 ID)",
-    <span className="with-button"><input {...props("email")} type="email" maxLength={254} value={form.email} onChange={e=>set("email",e.target.value)} autoComplete="username" placeholder="name@example.com"/><button type="button" onClick={checkEmail}>중복 확인</button></span>,
-    checked?.email===form.email&&!checked.taken&&<small className="ok">사용할 수 있는 이메일입니다.</small>)}
+   {field("email","이메일 (로그인 ID)",<input {...props("email")} type="email" maxLength={254} value={form.email} onChange={e=>set("email",e.target.value)} autoComplete="username" placeholder="name@example.com"/>)}
    {field("password","비밀번호",
     <PasswordInput {...props("password")} value={form.password} onChange={v=>set("password",v)} autoComplete="new-password"/>,
     <ul className="rules">{passwordRules(form.password).map(r=><li key={r.label} className={r.met?"ok":""}>{r.met?"✓":"○"} {r.label}</li>)}</ul>)}

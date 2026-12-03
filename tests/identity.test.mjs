@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {validateSignup,signupErrors,formatPhone,hashPassword} from "../shared/identity.mjs";
+import {validateSignup,signupErrors,formatPhone} from "../shared/identity.mjs";
 const b={email:" Test@Example.com ",password:"ExamplePass123!",password_confirm:"ExamplePass123!",name:" 테스트 ",birth_date:"1995-03-15",phone:"010-0000-0000",agree_terms:true,agree_privacy:true,agree_marketing:false};
 const only=(patch,field)=>assert.deepEqual(Object.keys(signupErrors({...b,...patch})),[field]);
 test("valid input is normalized",()=>assert.deepEqual(validateSignup(b),{email:"test@example.com",password:"ExamplePass123!",name:"테스트",birth_date:"1995-03-15",phone:"01000000000",agree_marketing:false}));
@@ -13,4 +13,3 @@ test("requires terms",()=>only({agree_terms:false},"agree_terms"));
 test("requires privacy consent",()=>only({agree_privacy:false},"agree_privacy"));
 test("empty form reports every required field",()=>assert.equal(Object.keys(signupErrors({})).length,8));
 test("formats phone while typing",()=>{assert.equal(formatPhone("0101234"),"010-1234");assert.equal(formatPhone("01000000000"),"010-0000-0000");assert.equal(formatPhone("0110000000"),"011-000-0000");});
-test("password hash depends on salt",async()=>assert.notEqual(await hashPassword("ExamplePass123!","a"),await hashPassword("ExamplePass123!","b")));
