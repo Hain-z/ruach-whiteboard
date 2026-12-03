@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import type {FormEvent} from "react";
 import {allowLeave,db,errorText,useLive} from "../data";
 import type {Account} from "../data";
+import {AdminBadge} from "./AdminBadge";
 import {BoardView} from "./BoardView";
 import {Review} from "./Review";
 
@@ -16,7 +17,7 @@ export function Workspace({account,logout}:{account:Account;logout:()=>void}){
  const createSpace=(e:FormEvent)=>create(e,async()=>{const s=await db.createSpace(name);setName("");setSid(s.id);setBid("");setReview(false);});
  const createBoard=(e:FormEvent)=>create(e,async()=>{const b=await db.createBoard(sid,title);setTitle("");setBid(b.id);setReview(false);});
  return <div className="shell">
-  <header><div className="brand">RUACH <small>WHITEBOARD</small></div><div>{account.name} <button onClick={logout}>로그아웃</button></div></header>
+  <header><div className="brand">RUACH <small>WHITEBOARD</small></div><div>{account.is_admin&&<AdminBadge/>}{account.name} <button onClick={logout}>로그아웃</button></div></header>
   <aside>
    <h2>내 계정</h2><code className="wrap">{account.email}</code>
    {account.is_admin&&<button onClick={()=>{if(allowLeave())setReview(!review);}}>{review?"보드로 돌아가기":"회원 승인 관리"}</button>}
